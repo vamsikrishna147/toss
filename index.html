@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket Toss Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #1a2e1a 0%, #0a0f0a 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .coin-container {
+            perspective: 1000px;
+            width: 160px;
+            height: 160px;
+            margin: 2rem auto;
+        }
+
+        .coin {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .side {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            backface-visibility: hidden;
+            border: 6px solid #fbbf24;
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+        }
+
+        .heads {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #451a03;
+        }
+
+        .tails {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #451a03;
+            transform: rotateY(180deg);
+        }
+
+        .flipping {
+            animation: flipAnimation 3s ease-out forwards;
+        }
+
+        @keyframes flipAnimation {
+            0% { transform: rotateY(0) translateY(0); }
+            20% { transform: rotateY(720deg) translateY(-120px); }
+            100% { transform: rotateY(var(--rotation)) translateY(0); }
+        }
+
+        .cricket-bg-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://images.unsplash.com/photo-1531415074968-036ba1b575da?q=80&w=2067&auto=format&fit=crop') center/cover no-repeat;
+            opacity: 0.1;
+            z-index: -1;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .btn-primary {
+            background: linear-gradient(to right, #22c55e, #16a34a);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(34, 197, 94, 0.3);
+        }
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .decision-btn {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .decision-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .winner-announcement {
+            animation: slideUp 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+    <div class="cricket-bg-overlay"></div>
+
+    <main class="w-full max-w-lg relative">
+        <!-- Brand Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-5xl font-black text-green-400 tracking-tighter mb-1">TOSS PRO</h1>
+            <p class="text-gray-400 text-xs uppercase tracking-[0.3em] font-semibold">Match Management Suite</p>
+        </div>
+
+        <!-- Setup View -->
+        <div id="setupView" class="glass-card rounded-3xl p-8 space-y-8">
+            <div class="space-y-6">
+                <div class="group">
+                    <label class="block text-[10px] font-bold text-green-500 uppercase tracking-widest mb-2 transition-colors group-focus-within:text-white">Home Team Captain</label>
+                    <input type="text" id="capA" value="Team A" class="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-lg focus:ring-2 focus:ring-green-500 outline-none transition-all placeholder:text-white/20">
+                </div>
+                <div class="group">
+                    <label class="block text-[10px] font-bold text-green-500 uppercase tracking-widest mb-2 transition-colors group-focus-within:text-white">Away Team Captain</label>
+                    <input type="text" id="capB" value="Team B" class="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-lg focus:ring-2 focus:ring-green-500 outline-none transition-all placeholder:text-white/20">
+                </div>
+            </div>
+            <button onclick="startTossFlow()" class="btn-primary w-full py-4 rounded-2xl font-black text-xl uppercase tracking-wider">Initialize Match</button>
+        </div>
+
+        <!-- Selection View -->
+        <div id="selectionView" class="hidden glass-card rounded-3xl p-8 space-y-8">
+            <div class="text-center">
+                <h2 class="text-2xl font-bold">The Call</h2>
+                <p class="text-gray-400 text-sm">Which captain is calling the toss?</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="setCaller('A')" id="btnCallerA" class="bg-white/5 border-2 border-white/10 p-6 rounded-2xl hover:bg-white/10 transition-all font-bold text-lg"></button>
+                <button onclick="setCaller('B')" id="btnCallerB" class="bg-white/5 border-2 border-white/10 p-6 rounded-2xl hover:bg-white/10 transition-all font-bold text-lg"></button>
+            </div>
+            
+            <div id="callChoice" class="hidden pt-6 space-y-6 border-t border-white/10 winner-announcement">
+                <p class="text-center text-gray-300 font-medium"><span id="callerName" class="text-green-400 font-black"></span>, choose your side:</p>
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="makeCall('Heads')" class="border-2 border-amber-500 text-amber-500 p-5 rounded-2xl font-black text-xl hover:bg-amber-500 hover:text-black transition-all shadow-lg hover:shadow-amber-500/20">HEADS</button>
+                    <button onclick="makeCall('Tails')" class="border-2 border-amber-400 text-amber-400 p-5 rounded-2xl font-black text-xl hover:bg-amber-400 hover:text-black transition-all shadow-lg hover:shadow-amber-400/20">TAILS</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coin Flip View -->
+        <div id="flipView" class="hidden glass-card rounded-3xl p-8 text-center">
+            <div class="mb-4">
+                <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Live Toss</span>
+                <p class="text-lg"><span id="callingPlayerDisplay" class="text-white font-bold"></span> called <span id="calledSideDisplay" class="text-amber-400 font-black"></span></p>
+            </div>
+            
+            <div class="coin-container">
+                <div class="coin" id="coin">
+                    <div class="side heads">
+                        <div class="flex flex-col items-center">
+                            <span class="text-[10px] uppercase tracking-widest font-black mb-1">Heads</span>
+                            <svg class="w-14 h-14" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-5-9h10v2H7z"/></svg>
+                        </div>
+                    </div>
+                    <div class="side tails">
+                         <div class="flex flex-col items-center">
+                            <span class="text-[10px] uppercase tracking-widest font-black mb-1">Tails</span>
+                            <svg class="w-14 h-14" fill="currentColor" viewBox="0 0 24 24"><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm-1-11v4h2v-4h3l-4-4-4 4h3z"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button id="flipBtn" onclick="handleFlip()" class="btn-primary px-10 py-5 rounded-2xl font-black text-xl mb-4 w-full uppercase tracking-tighter">FLIP THE COIN</button>
+            
+            <!-- Decision Step -->
+            <div id="decisionArea" class="hidden mt-6 space-y-6 winner-announcement">
+                <div class="p-6 bg-green-500/10 border border-green-500/20 rounded-2xl">
+                    <h3 class="text-3xl font-black text-green-400 leading-tight"><span id="tossWinnerSpan"></span><br><span class="text-white text-lg font-bold">HAS WON THE TOSS</span></h3>
+                </div>
+                <div class="space-y-3">
+                    <p class="text-sm font-bold text-gray-400 uppercase tracking-widest">Election Choice</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="finalizeMatch('Bat')" class="decision-btn bg-blue-600 hover:bg-blue-500 p-5 rounded-2xl font-black text-xl flex flex-col items-center gap-2">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M18.5 2L14 6.5L15.5 8L20 3.5L18.5 2M12.5 8L3 17.5V21H6.5L16 11.5L12.5 8M17.5 10L19 11.5L21.5 9L20 7.5L17.5 10Z"/></svg>
+                            BAT
+                        </button>
+                        <button onclick="finalizeMatch('Bowl')" class="decision-btn bg-orange-600 hover:bg-orange-500 p-5 rounded-2xl font-black text-xl flex flex-col items-center gap-2">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4Z"/></svg>
+                            BOWL
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Final Broadcast Card -->
+            <div id="finalSummary" class="hidden mt-6 p-8 bg-gradient-to-br from-green-600 to-green-900 rounded-3xl shadow-2xl winner-announcement">
+                <div class="mb-4 opacity-50"><svg class="w-10 h-10 mx-auto" fill="white" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg></div>
+                <h4 class="text-2xl font-black text-white uppercase leading-tight" id="summaryText"></h4>
+                <div class="mt-8 grid grid-cols-2 gap-3">
+                    <button onclick="resetForNewToss()" class="bg-white/10 hover:bg-white/20 py-4 rounded-xl text-xs font-bold uppercase tracking-widest transition-all backdrop-blur-md">Next Toss</button>
+                    <button onclick="location.reload()" class="bg-black/20 hover:bg-black/40 py-4 rounded-xl text-xs font-bold uppercase tracking-widest transition-all">Match Exit</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toss History -->
+        <div id="historyCard" class="mt-8 glass-card rounded-2xl p-6 hidden">
+            <h5 class="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] mb-4 text-center">Session History</h5>
+            <div id="historyList" class="space-y-3"></div>
+        </div>
+    </main>
+
+    <script>
+        let captainA = "";
+        let captainB = "";
+        let caller = ""; 
+        let callChoiceValue = ""; 
+        let tossWinner = "";
+        let isFlipping = false;
+        let history = [];
+
+        const setupView = document.getElementById('setupView');
+        const selectionView = document.getElementById('selectionView');
+        const flipView = document.getElementById('flipView');
+        const coin = document.getElementById('coin');
+        const flipBtn = document.getElementById('flipBtn');
+
+        function startTossFlow() {
+            const valA = document.getElementById('capA').value.trim();
+            const valB = document.getElementById('capB').value.trim();
+            
+            if(!valA || !valB) return;
+
+            captainA = valA;
+            captainB = valB;
+
+            setupView.classList.add('hidden');
+            selectionView.classList.remove('hidden');
+
+            document.getElementById('btnCallerA').innerText = captainA;
+            document.getElementById('btnCallerB').innerText = captainB;
+        }
+
+        function setCaller(who) {
+            caller = who;
+            const callerName = (who === 'A') ? captainA : captainB;
+            
+            document.getElementById('callerName').innerText = callerName;
+            document.getElementById('callChoice').classList.remove('hidden');
+            
+            document.getElementById('btnCallerA').style.borderColor = (who === 'A') ? '#22c55e' : 'rgba(255,255,255,0.1)';
+            document.getElementById('btnCallerB').style.borderColor = (who === 'B') ? '#22c55e' : 'rgba(255,255,255,0.1)';
+        }
+
+        function makeCall(choice) {
+            callChoiceValue = choice;
+            selectionView.classList.add('hidden');
+            flipView.classList.remove('hidden');
+
+            document.getElementById('callingPlayerDisplay').innerText = (caller === 'A') ? captainA : captainB;
+            document.getElementById('calledSideDisplay').innerText = choice.toUpperCase();
+        }
+
+        function handleFlip() {
+            if (isFlipping) return;
+            isFlipping = true;
+            flipBtn.disabled = true;
+            flipBtn.innerText = "COIN SPINNING...";
+
+            const result = Math.random() < 0.5 ? 'Heads' : 'Tails';
+            const baseRotation = 1800;
+            const extraRotation = (result === 'Tails') ? 180 : 0;
+            const totalRotation = baseRotation + extraRotation;
+
+            coin.style.setProperty('--rotation', `${totalRotation}deg`);
+            coin.classList.add('flipping');
+
+            setTimeout(() => {
+                showWinnerStep(result);
+            }, 3100);
+        }
+
+        function showWinnerStep(actualResult) {
+            const isCallerWinner = (actualResult === callChoiceValue);
+            tossWinner = isCallerWinner ? (caller === 'A' ? captainA : captainB) : (caller === 'A' ? captainB : captainA);
+
+            flipBtn.classList.add('hidden');
+            document.getElementById('tossWinnerSpan').innerText = tossWinner;
+            document.getElementById('decisionArea').classList.remove('hidden');
+        }
+
+        function finalizeMatch(decision) {
+            document.getElementById('decisionArea').classList.add('hidden');
+            document.getElementById('finalSummary').classList.remove('hidden');
+            
+            const summary = `${tossWinner} WON THE TOSS AND CHOSE TO ${decision.toUpperCase()}`;
+            document.getElementById('summaryText').innerText = summary;
+
+            history.unshift({winner: tossWinner, decision: decision, time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})});
+            updateHistoryUI();
+        }
+
+        function updateHistoryUI() {
+            const card = document.getElementById('historyCard');
+            const list = document.getElementById('historyList');
+            card.classList.remove('hidden');
+            list.innerHTML = history.map(item => `
+                <div class="bg-white/5 p-4 rounded-xl border-l-4 border-green-500 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-white text-sm">${item.winner}</p>
+                        <p class="text-[10px] text-gray-500 uppercase font-bold">Elected to ${item.decision}</p>
+                    </div>
+                    <span class="text-[10px] font-bold text-gray-600">${item.time}</span>
+                </div>
+            `).join('');
+        }
+
+        function resetForNewToss() {
+            // Reset coin animations and positions
+            coin.classList.remove('flipping');
+            coin.style.transform = 'rotateY(0deg)';
+            coin.style.setProperty('--rotation', '0deg');
+            
+            isFlipping = false;
+            flipBtn.disabled = false;
+            flipBtn.innerText = "FLIP THE COIN";
+            flipBtn.classList.remove('hidden');
+            
+            document.getElementById('decisionArea').classList.add('hidden');
+            document.getElementById('finalSummary').classList.add('hidden');
+            document.getElementById('callChoice').classList.add('hidden');
+            
+            // Clean selection highlights
+            document.getElementById('btnCallerA').style.borderColor = 'rgba(255,255,255,0.1)';
+            document.getElementById('btnCallerB').style.borderColor = 'rgba(255,255,255,0.1)';
+
+            flipView.classList.add('hidden');
+            selectionView.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
